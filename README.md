@@ -46,7 +46,7 @@ docker compose up -d --build
 |---|---|---|
 | `AD_SERVER` | 域控地址，要完整主机名，多台用逗号隔开 | `ldaps://dc01.corp.example.com:636` |
 | `AD_DOMAIN` | 域名 | `corp.example.com` |
-| `AD_CA_FILE` | 公司根证书。放进 `data` 目录，填容器里的路径 | `/data/company-ca.pem` |
+| `AD_CA_FILE` | 公司根证书。用 `sudo cp` 放进 `data` 目录，填容器里的路径 | `/data/company-ca.pem` |
 
 - 不需要服务账号，平台也不保存域密码。
 - 同事第一次登录会自动建账号。要让谁当管理员，写进 `ADMIN_USERS`，或者在「设置 → 用户」里改。
@@ -107,11 +107,11 @@ curl 平台地址/api/v1/datasets/1/items?version=2 -H "Authorization: Bearer �
 | 改了 `.env` 之后生效 | `docker compose up -d` |
 | 更新代码之后生效 | `docker compose up -d --build` |
 | 看日志 | `docker compose logs -f --tail 100` |
-| 备份 | `docker compose stop && tar czf backup.tar.gz data .env && docker compose start` |
-| 恢复 | 停掉服务，用备份里的 `data` 和 `.env` 覆盖回来，再启动 |
+| 备份 | `docker compose stop; sudo tar czf backup.tar.gz data .env; docker compose start` |
+| 恢复 | `docker compose stop`，把现在的 `data` 改个名字留底，`sudo tar xzf backup.tar.gz`，再 `docker compose start` |
 | 忘了管理员密码 | 改 `.env` 里的 `ADMIN_PASSWORD`，再运行 `docker compose up -d` |
 
-所有数据都在 `data` 目录：`eval.db` 是数据库，`files` 是上传的文件。`.env` 里有密码，不要传到 GitHub（已经忽略）。
+所有数据都在 `data` 目录：`eval.db` 是数据库，`files` 是上传的文件。这个目录归容器里的用户，在服务器上动它要加 `sudo`。`.env` 里有密码，不要传到 GitHub（已经忽略）。
 
 **开 HTTPS**：在前面加一层 nginx，`PUBLIC_URL` 改成 `https://` 开头的地址。
 
