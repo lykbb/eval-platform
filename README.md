@@ -148,7 +148,7 @@ server {
 | `app/auth.py` | 登录、权限、接口令牌 |
 | `app/fields.py` | 评测集模板和字段中文名 |
 | `app/routes/` | 每个页面和接口的处理逻辑 |
-| `app/templates/`、`app/static/` | 页面、样式 |
+| `app/templates/`、`app/static/` | 页面、样式。左边导航在 `base.html` 最上面改 |
 
 不用 Docker、直接在本机改代码：
 

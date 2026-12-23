@@ -107,7 +107,7 @@ def test_conflict_page(admin, monkeypatch):
     monkeypatch.setattr(datasets, "mark_changed", clash)
     response = admin.post("/datasets/1/items/1/delete")
     assert response.status_code == 409
-    assert "请刷新后重试" in response.text and "管理员" in response.text  # 顶栏还在
+    assert "请刷新后重试" in response.text and "管理员" in response.text  # 左侧栏还在
 
 
 def test_only_owner_or_admin_can_delete(admin, member):

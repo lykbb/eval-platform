@@ -1,3 +1,8 @@
+{# 左边导航里的内容在这里改：分组名、（标记、网址、名字）。标记同时是 static/icons.svg 里的图标名 #}
+{% set menu = [
+  ("工作台", [("datasets", "/datasets", "评测集"), ("reports", "/reports", "评测报告")]),
+  ("设置", [("check", "/settings", "集成检查"), ("tokens", "/settings/tokens", "接口令牌"), ("users", "/settings/users", "用户")]),
+] -%}
 <!doctype html>
 <html lang="zh-CN">
 <head>
@@ -5,23 +10,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} - {{ settings.app_name }}</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/style.css?v={{ version }}">
-  <script src="/static/app.js?v={{ version }}" defer></script>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
 </head>
-<body>
+<body{% if user %} class="with-side"{% endif %}>
 {% if user %}
-<header class="topbar">
-  <a class="brand" href="/"><img src="/static/favicon.svg" alt="" width="26" height="26">{{ settings.app_name }}</a>
-  <nav>
-    <a href="/datasets" {% if section == "datasets" %}aria-current="page"{% endif %}>评测集</a>
-    <a href="/reports" {% if section == "reports" %}aria-current="page"{% endif %}>评测报告</a>
-    {% if user.is_admin %}<a href="/settings" {% if section == "settings" %}aria-current="page"{% endif %}>设置</a>{% endif %}
+<aside class="side">
+  <a class="brand" href="/"><img src="/static/favicon.svg" alt="" width="26" height="26"><span>{{ settings.app_name }}</span></a>
+  {% for group, links in menu if group != "设置" or user.is_admin %}
+  <nav aria-label="{{ group }}">
+    <small>{{ group }}</small>
+    {% for key, url, name in links %}
+    <a href="{{ url }}" {% if section == key %}aria-current="page"{% endif %}><svg aria-hidden="true"><use href="/static/icons.svg#{{ key }}"/></svg>{{ name }}</a>
+    {% endfor %}
   </nav>
+  {% endfor %}
   <div class="me">
-    <span title="{{ user.department or user.email or user.username }}">{{ user.name }}</span>
+    <div><strong>{{ user.name }}</strong><span>{{ user.department or user.email or user.username }}</span></div>
     <form method="post" action="/logout"><button class="link">退出</button></form>
   </div>
-</header>
+</aside>
 {% endif %}
 <main class="{% block width %}{% endblock %}">
   {% for flash in flashes %}

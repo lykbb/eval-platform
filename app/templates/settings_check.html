@@ -1,8 +1,13 @@
 {% extends "base.html" %}
-{% set section = "settings" %}
+{% set section = "check" %}
 {% block title %}集成检查{% endblock %}
 {% block content %}
-{% include "settings_nav.html" %}
+<div class="page-head">
+  <div>
+    <h1>集成检查</h1>
+    <p class="muted">看公司 AD、飞书通不通。配置都在服务器的 <code>.env</code> 文件里，改完在同一个目录运行 <code>docker compose up -d</code> 生效。</p>
+  </div>
+</div>
 {% if hint %}<div class="flash info">{{ hint }}</div>{% endif %}
 <div class="checks">
   {% for result in results %}
@@ -18,7 +23,6 @@
   </section>
   {% endfor %}
 </div>
-<p class="muted">配置都在服务器的 <code>.env</code> 文件里，改完在同一个目录运行 <code>docker compose up -d</code> 生效，再回来刷新这一页。</p>
 
 <dialog id="test-ad">
   <form method="post" action="/settings/test-ad" autocomplete="off">

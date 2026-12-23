@@ -1,8 +1,13 @@
 {% extends "base.html" %}
-{% set section = "settings" %}
+{% set section = "tokens" %}
 {% block title %}接口令牌{% endblock %}
 {% block content %}
-{% include "settings_nav.html" %}
+<div class="page-head">
+  <div>
+    <h1>接口令牌</h1>
+    <p class="muted">其他系统或脚本拿着令牌，就能取评测集、上传报告。每个系统建一个，不用时单独删掉。</p>
+  </div>
+</div>
 {% if created %}
 <div class="flash ok token">
   <div>令牌已创建，<strong>只显示这一次</strong>，请马上复制保存：<br><code id="new-token">{{ created }}</code></div>
@@ -11,7 +16,6 @@
 {% endif %}
 <section class="card">
   <h2>创建令牌</h2>
-  <p class="muted">其他系统或脚本拿着令牌，就能取评测集、上传报告。每个系统建一个，不用时单独删掉。</p>
   <form class="row" method="post" action="/settings/tokens" data-native>
     <input name="name" required maxlength="100" placeholder="谁在用，例如：每日评测脚本" aria-label="令牌名称">
     <button class="primary">创建</button>

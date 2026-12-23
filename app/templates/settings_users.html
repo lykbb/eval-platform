@@ -1,9 +1,13 @@
 {% extends "base.html" %}
-{% set section = "settings" %}
+{% set section = "users" %}
 {% block title %}用户{% endblock %}
 {% block content %}
-{% include "settings_nav.html" %}
-<p class="muted">同事第一次登录后会自动出现在这里，不用提前建账号。</p>
+<div class="page-head">
+  <div>
+    <h1>用户</h1>
+    <p class="muted">同事第一次登录后会自动出现在这里，不用提前建账号。</p>
+  </div>
+</div>
 <div class="table-box">
   <table>
     <thead><tr><th>姓名</th><th>登录方式</th><th>账号</th><th>部门</th><th>权限</th><th>最近登录</th><th></th></tr></thead>

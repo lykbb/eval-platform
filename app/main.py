@@ -98,8 +98,8 @@ async def guard(request: Request, call_next):
     )
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "same-origin")
-    if not request.url.path.startswith("/static/"):
-        response.headers.setdefault("Cache-Control", "no-store")
+    # 样式和脚本每次都问一下服务器有没有更新，这样改完刷新就能看到
+    response.headers.setdefault("Cache-Control", "no-cache" if request.url.path.startswith("/static/") else "no-store")
     return response
 
 
@@ -116,7 +116,7 @@ app.add_middleware(
 def fail(request: Request, message: str, status: int):
     if request.url.path.startswith("/api/") or from_script(request):
         return JSONResponse({"detail": message}, status)
-    # 出错时原来的数据库会话已经关了，顶栏要显示的当前用户重新查一次
+    # 出错时原来的数据库会话已经关了，左侧栏要显示的当前用户重新查一次
     request.state.user = None
     with Session(engine) as db, suppress(LoginRequired):
         current_user(request, db)

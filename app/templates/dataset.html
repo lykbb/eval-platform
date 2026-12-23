@@ -3,7 +3,6 @@
 {% set section = "datasets" %}
 {% set back = query(request)|urlencode %}
 {% block title %}{{ dataset.name }}{% endblock %}
-{% block width %}full{% endblock %}
 {% block content %}
 <p class="crumbs"><a href="/datasets">评测集</a> / {{ dataset.name }}</p>
 <div class="page-head">

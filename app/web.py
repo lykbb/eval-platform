@@ -12,7 +12,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import __version__, fields
+from . import fields
 from .config import settings
 from .tables import as_text
 
@@ -45,9 +45,7 @@ def query(request: Request, **changes) -> str:
 
 templates = Jinja2Templates(BASE / "templates")
 templates.env.filters.update(dt=local_time, size=file_size, text=as_text)
-templates.env.globals.update(
-    settings=settings, version=__version__, query=query, field_name=fields.field_name, field_hint=fields.field_hint
-)
+templates.env.globals.update(settings=settings, query=query, field_name=fields.field_name, field_hint=fields.field_hint)
 
 
 def render(request: Request, name: str, status_code: int = 200, **context):

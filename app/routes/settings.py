@@ -20,7 +20,6 @@ def integrations(request: Request, _: User = Depends(admin_user)):
     return render(
         request,
         "settings_check.html",
-        tab="check",
         results=check.run(),
         hint=check.address_hint(request.headers.get("host", "")),
         notice=feishu.last_notice,
@@ -60,7 +59,7 @@ def tokens(request: Request, _: User = Depends(admin_user), db: Session = Depend
 
 def token_page(request: Request, db: Session, created: str = ""):
     rows = db.scalars(select(ApiToken).order_by(ApiToken.id.desc())).all()
-    return render(request, "settings_tokens.html", tab="tokens", tokens=rows, created=created)
+    return render(request, "settings_tokens.html", tokens=rows, created=created)
 
 
 @router.post("/tokens")
@@ -89,7 +88,7 @@ def delete_token(request: Request, token_id: int, _: User = Depends(admin_user),
 @router.get("/users")
 def users(request: Request, _: User = Depends(admin_user), db: Session = Depends(get_db)):
     rows = db.scalars(select(User).order_by(User.is_active.desc(), User.id)).all()
-    return render(request, "settings_users.html", tab="users", users=rows)
+    return render(request, "settings_users.html", users=rows)
 
 
 @router.post("/users/{user_id}")
