@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% set section = "datasets" %}
+{% block title %}评测集{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>评测集</h1>
+    <p class="muted">按被测产品整理测试样本。存成版本后内容固定不变，报告引用的就是某个版本。</p>
+  </div>
+  <button class="primary" data-open="create">新建评测集</button>
+</div>
+
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="搜名称或说明" aria-label="搜索">
+  <select name="product" data-autosubmit aria-label="被测产品">
+    <option value="">全部产品</option>
+    {% for name in products %}<option {% if name == product %}selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+  <button>搜索</button>
+  {% if q or product %}<a href="/datasets">清除条件</a>{% endif %}
+</form>
+
+{% if datasets %}
+<div class="table-box">
+  <table>
+    <thead><tr><th>名称</th><th>被测产品</th><th>类型</th><th class="num">样本数</th><th>版本</th><th>最近更新</th></tr></thead>
+    <tbody>
+      {% for item in datasets %}
+      <tr>
+        <td><a class="strong" href="/datasets/{{ item.id }}">{{ item.name }}</a>
+          {% if item.description %}<div class="muted one-line">{{ item.description }}</div>{% endif %}</td>
+        <td>{{ item.product }}</td>
+        <td>{{ item.kind }}</td>
+        <td class="num">{{ item.item_count }}</td>
+        <td>{% if item.version %}v{{ item.version }}{% else %}<span class="muted">还没存</span>{% endif %}
+          {% if item.version and item.dirty %}<span class="badge conditional">有改动</span>{% endif %}</td>
+        <td>{{ item.updated_by.name }}<div class="muted">{{ item.updated_at|dt }}</div></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ m.pages(request, pager, "个") }}
+{% elif q or product %}
+<div class="card empty"><h2>没有符合条件的评测集</h2><p><a href="/datasets">看全部</a></p></div>
+{% else %}
+<div class="card empty">
+  <h2>还没有评测集</h2>
+  <p>手里有 Excel、CSV 或 JSON 文件可以直接上传。没有的话先下载模板，填几条样本再传上来。</p>
+  <p class="row center">
+    <button class="primary" data-open="create">新建评测集</button>
+    {% for kind in kinds %}<a class="button" href="/datasets/template?kind={{ kind|urlencode }}">下载 {{ kind }}模板</a>{% endfor %}
+  </p>
+</div>
+{% endif %}
+
+<dialog id="create">
+  <form method="post" action="/datasets" enctype="multipart/form-data">
+    <h2>新建评测集</h2>
+    {{ m.dataset_info(none, products, kinds) }}
+    {{ m.file_drop("file", "选择文件，或拖到这里", "选填。支持 .xlsx、.csv、.json、.jsonl，第一行写列名", ".xlsx,.csv,.json,.jsonl", max_mb=50) }}
+    <p class="muted">模板下载：{% for kind in kinds %}<a href="/datasets/template?kind={{ kind|urlencode }}">{{ kind }}</a>{% if not loop.last %}、{% endif %}{% endfor %}</p>
+    <footer><button type="button" data-close>取消</button><button class="primary">新建</button></footer>
+  </form>
+</dialog>
+{% endblock %}

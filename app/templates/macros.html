@@ -1,0 +1,51 @@
+{# 多个页面共用的小块 #}
+
+{% macro pages(request, pager, unit) %}
+<div class="pager">
+  <span class="muted">共 {{ pager.total }} {{ unit }}</span>
+  {% if pager.pages > 1 %}
+  <span>
+    {% if pager.page > 1 %}<a class="button" href="{{ query(request, page=pager.page - 1) }}">上一页</a>{% endif %}
+    <span class="muted">{{ pager.page }} / {{ pager.pages }}</span>
+    {% if pager.page < pager.pages %}<a class="button" href="{{ query(request, page=pager.page + 1) }}">下一页</a>{% endif %}
+  </span>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro conclusion(value) %}<span class="badge {{ value }}">{{ CONCLUSIONS[value] }}</span>{% endmacro %}
+
+{% macro product_input(products, value="") %}
+<label>被测产品
+  <input name="product" list="products" value="{{ value }}" required maxlength="200" placeholder="例如：智能客服" autocomplete="off">
+</label>
+<datalist id="products">{% for name in products %}<option value="{{ name }}">{% endfor %}</datalist>
+{% endmacro %}
+
+{% macro file_drop(name, title, hint, accept="", multiple=false, required=false, max_mb=0) %}
+<div class="drop">
+  <input type="file" name="{{ name }}" aria-label="{{ title }}" data-max-mb="{{ max_mb }}"
+    {%- if accept %} accept="{{ accept }}"{% endif %}{% if multiple %} multiple{% endif %}{% if required %} required{% endif %}>
+  <strong>{{ title }}</strong>
+  <span class="muted">{{ hint }}</span>
+  <ul class="picked"></ul>
+</div>
+{% endmacro %}
+
+{% macro dataset_info(dataset, products, kinds) %}
+<label>名称
+  <input name="name" value="{{ dataset.name if dataset }}" required maxlength="200" placeholder="例如：客服问答回归集">
+</label>
+{{ product_input(products, dataset.product if dataset else "") }}
+<fieldset>
+  <legend>类型</legend>
+  <div class="choices">
+    {% for kind in kinds %}
+    <label><input type="radio" name="kind" value="{{ kind }}" {% if (dataset and dataset.kind == kind) or (not dataset and loop.first) %}checked{% endif %}>{{ kind }}</label>
+    {% endfor %}
+  </div>
+</fieldset>
+<label><span>说明 <span class="muted">选填</span></span>
+  <textarea name="description" rows="2" placeholder="这个评测集测什么、数据从哪来">{{ dataset.description if dataset }}</textarea>
+</label>
+{% endmacro %}

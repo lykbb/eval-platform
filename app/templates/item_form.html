@@ -1,0 +1,21 @@
+{# 样本编辑框，由列表页取来放进弹窗里 #}
+{% set url = "/datasets/%d/items/%s" % (dataset.id, item.id if item else "new") %}
+{% set back = "?back=" ~ request.query_params.get("back", "")|urlencode %}
+<form method="post" action="{{ url }}{{ back }}">
+  <h2>{{ "编辑样本" if item else "添加样本" }}</h2>
+  <input type="hidden" name="columns" value='{{ columns|tojson }}'>
+  <div class="scroll">
+    {% for name in columns %}
+    {% set value = data.get(name)|text(2) %}
+    <label><span>{{ field_name(name) or name }}{% if field_name(name) %} <code>{{ name }}</code>{% endif %}</span>
+      <textarea name="value{{ loop.index0 }}" rows="{{ [[value|length // 60 + value.count('\n') + 1, 1]|max, 10]|min }}" placeholder="{{ field_hint(name) }}">
+{{ value }}</textarea>
+    </label>
+    {% endfor %}
+  </div>
+  <footer>
+    {% if item %}<button class="link danger pull" form="delete-item">删除这条</button>{% endif %}
+    <button type="button" data-close>取消</button><button class="primary">保存</button>
+  </footer>
+</form>
+{% if item %}<form id="delete-item" method="post" action="{{ url }}/delete{{ back }}" data-confirm="确定删除这条样本？"></form>{% endif %}

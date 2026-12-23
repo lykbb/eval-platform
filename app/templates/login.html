@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}登录{% endblock %}
+{% block width %}login{% endblock %}
+{% block content %}
+<section class="card login-card">
+  <img src="/static/favicon.svg" alt="" width="44" height="44">
+  <h1>{{ settings.app_name }}</h1>
+  {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="/login" data-native>
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>{{ "公司域账号" if settings.ad_server else "账号" }}
+      <input name="username" value="{{ username }}" required autocomplete="username" autocapitalize="none" autofocus
+        placeholder="{{ '和登录公司电脑的账号一样' if settings.ad_server else '' }}">
+    </label>
+    <label>密码
+      <input name="password" type="password" required autocomplete="current-password">
+    </label>
+    <button class="primary">登录</button>
+  </form>
+  {% if settings.feishu_login %}
+  <div class="or">或</div>
+  <a class="button" href="/login/feishu?next={{ next|urlencode }}">用飞书登录</a>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% set section = "settings" %}
+{% block title %}接口令牌{% endblock %}
+{% block content %}
+{% include "settings_nav.html" %}
+{% if created %}
+<div class="flash ok token">
+  <div>令牌已创建，<strong>只显示这一次</strong>，请马上复制保存：<br><code id="new-token">{{ created }}</code></div>
+  <button data-copy="new-token">复制</button>
+</div>
+{% endif %}
+<section class="card">
+  <h2>创建令牌</h2>
+  <p class="muted">其他系统或脚本拿着令牌，就能取评测集、上传报告。每个系统建一个，不用时单独删掉。</p>
+  <form class="row" method="post" action="/settings/tokens" data-native>
+    <input name="name" required maxlength="100" placeholder="谁在用，例如：每日评测脚本" aria-label="令牌名称">
+    <button class="primary">创建</button>
+  </form>
+</section>
+{% if tokens %}
+<div class="table-box">
+  <table>
+    <thead><tr><th>名称</th><th>令牌</th><th>创建</th><th>最近使用</th><th></th></tr></thead>
+    <tbody>
+      {% for token in tokens %}
+      <tr>
+        <td class="strong">{{ token.name }}</td>
+        <td><code>{{ token.prefix }}…</code></td>
+        <td>{{ token.created_by.name }}，{{ token.created_at|dt }}</td>
+        <td>{{ token.last_used_at|dt or "还没用过" }}</td>
+        <td class="actions"><form method="post" action="/settings/tokens/{{ token.id }}/delete" data-confirm="确定删除令牌「{{ token.name }}」？用它的程序会立刻失效。"><button class="link danger">删除</button></form></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+<section class="card">
+  <h2>调用示例</h2>
+  <p>上传一份报告，<code>-F files=@文件</code> 可以写多个：</p>
+  <pre class="code">curl {{ settings.base_url }}/api/v1/reports \
+  -H "Authorization: Bearer 你的令牌" \
+  -F files=@report.pdf \
+  -F title="智能客服 2.3 上线前评测" \
+  -F product="智能客服" \
+  -F product_version="2.3.0" \
+  -F conclusion=pass</pre>
+  <p>取评测集样本，默认是最新版本，加 <code>?version=2</code> 可以指定：</p>
+  <pre class="code">curl {{ settings.base_url }}/api/v1/datasets/1/items \
+  -H "Authorization: Bearer 你的令牌"</pre>
+  <p class="muted">完整接口定义在 <a href="/api/openapi.json">/api/openapi.json</a>，可以导入 Apifox 或 Postman。</p>
+</section>
+{% endblock %}

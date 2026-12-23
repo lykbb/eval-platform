@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% set section = "settings" %}
+{% block title %}用户{% endblock %}
+{% block content %}
+{% include "settings_nav.html" %}
+<p class="muted">同事第一次登录后会自动出现在这里，不用提前建账号。</p>
+<div class="table-box">
+  <table>
+    <thead><tr><th>姓名</th><th>登录方式</th><th>账号</th><th>部门</th><th>权限</th><th>最近登录</th><th></th></tr></thead>
+    <tbody>
+      {% for item in users %}
+      <tr {% if not item.is_active %}class="off"{% endif %}>
+        <td class="strong">{{ item.name }}</td>
+        <td>{{ {"local": "本地账号", "ad": "公司 AD", "feishu": "飞书"}[item.source] }}</td>
+        <td>{{ item.email if item.source == "feishu" else item.username }}</td>
+        <td>{{ item.department }}</td>
+        <td>{% if not item.is_active %}<span class="badge fail">已停用</span>{% elif item.is_admin %}<span class="badge pass">管理员</span>{% else %}普通用户{% endif %}</td>
+        <td>{{ item.last_login_at|dt or "还没登录过" }}</td>
+        <td class="actions">
+          {% if item.id != user.id %}
+          {% for action, label, shown in [
+            ("grant", "设为管理员", item.is_active and not item.is_admin), ("revoke", "取消管理员", item.is_active and item.is_admin),
+            ("disable", "停用", item.is_active), ("enable", "启用", not item.is_active)] if shown %}
+          <form method="post" action="/settings/users/{{ item.id }}"><input type="hidden" name="action" value="{{ action }}"><button class="link">{{ label }}</button></form>
+          {% endfor %}
+          {% else %}<span class="muted">你自己</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

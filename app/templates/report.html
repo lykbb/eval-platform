@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% set section = "reports" %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block width %}full{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/reports">评测报告</a> / {{ report.title }}</p>
+<div class="page-head">
+  <h1>{{ report.title }} {{ m.conclusion(report.conclusion) }}</h1>
+  {% if can_manage %}
+  <div class="row">
+    <a class="button" href="/reports/{{ report.id }}/edit">编辑信息</a>
+    <form method="post" action="/reports/{{ report.id }}/delete" data-confirm="确定删除这份报告？文件会一起删掉，不能恢复。"><button class="danger">删除报告</button></form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="report">
+  <aside>
+    <section class="card">
+      <dl>
+        <dt>被测产品</dt><dd>{{ report.product }} {{ report.product_version }}</dd>
+        <dt>评测集</dt><dd>{% if report.dataset_id %}<a href="/datasets/{{ report.dataset_id }}">{{ report.dataset_label }}</a>{% else %}{{ report.dataset_label or "没有关联" }}{% endif %}</dd>
+        <dt>评测日期</dt><dd>{{ report.eval_date or "没填" }}</dd>
+        <dt>上传</dt><dd>{{ report.created_by.name }}，{{ report.created_at|dt }}{% if report.via != "页面" %}<br><span class="muted">{{ report.via }}</span>{% endif %}</dd>
+      </dl>
+      {% if report.summary %}<p class="pre summary">{{ report.summary }}</p>{% endif %}
+    </section>
+    <section class="card">
+      <h2>文件</h2>
+      <ul class="files">
+        {% for file in report.files %}
+        <li {% if chosen and file.id == chosen.id %}class="current"{% endif %}>
+          {% if previewable(file.name) %}<a href="?file={{ file.id }}">{{ file.name }}</a>{% else %}<span>{{ file.name }}</span>{% endif %}
+          <div class="muted">{{ file.size|size }}
+            <a href="/reports/{{ report.id }}/files/{{ file.id }}">下载</a>
+            {% if can_manage and report.files|length > 1 %}
+            <form method="post" action="/reports/{{ report.id }}/files/{{ file.id }}/delete" data-confirm="确定删除文件「{{ file.name }}」？"><button class="link danger">删除</button></form>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if can_manage %}<button data-open="add-files">添加文件</button>{% endif %}
+    </section>
+  </aside>
+  <section class="viewer">
+    {% if chosen %}
+    <div class="viewer-head"><span class="one-line">{{ chosen.name }}</span><a href="/reports/{{ report.id }}/files/{{ chosen.id }}/preview" target="_blank" rel="noopener">在新窗口打开</a></div>
+    <iframe src="/reports/{{ report.id }}/files/{{ chosen.id }}/preview" title="{{ chosen.name }} 预览"></iframe>
+    {% else %}
+    <div class="card empty"><h2>这种文件不能在线预览</h2><p><a class="button" href="/reports/{{ report.id }}/files/{{ report.files[0].id }}">下载查看</a></p></div>
+    {% endif %}
+  </section>
+</div>
+
+{% if can_manage %}
+<dialog id="add-files">
+  <form method="post" action="/reports/{{ report.id }}/files" enctype="multipart/form-data" data-busy="上传中…">
+    <h2>添加文件</h2>
+    {{ m.file_drop("files", "选择文件，或拖到这里", "可以一次选多个", multiple=true, required=true, max_mb=settings.max_upload_mb) }}
+    <footer><button type="button" data-close>取消</button><button class="primary">添加</button></footer>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

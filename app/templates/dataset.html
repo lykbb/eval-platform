@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% set section = "datasets" %}
+{% set back = query(request)|urlencode %}
+{% block title %}{{ dataset.name }}{% endblock %}
+{% block width %}full{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/datasets">评测集</a> / {{ dataset.name }}</p>
+<div class="page-head">
+  <div>
+    <h1>{{ dataset.name }}</h1>
+    <p class="muted">
+      {{ dataset.product }} · {{ dataset.kind }} · {{ dataset.item_count }} 条样本 ·
+      {% if dataset.version %}最新版本 v{{ dataset.version }}{% else %}还没存过版本{% endif %} ·
+      {{ dataset.updated_by.name }} 更新于 {{ dataset.updated_at|dt }}
+      {% if dataset.version and dataset.dirty %}<span class="badge conditional">有改动还没存版本</span>{% endif %}
+    </p>
+    {% if dataset.description %}<p class="pre">{{ dataset.description }}</p>{% endif %}
+  </div>
+  <div class="row">
+    <button data-open="import">导入</button>
+    <details class="menu">
+      <summary class="button">导出</summary>
+      <div>
+        {% for format, label in [("xlsx", "Excel（.xlsx）"), ("csv", "CSV（.csv）"), ("json", "JSON（.json）"), ("jsonl", "JSONL（.jsonl）")] %}
+        <a href="/datasets/{{ dataset.id }}/export?format={{ format }}{% if viewing %}&version={{ viewing.number }}{% endif %}">{{ label }}</a>
+        {% endfor %}
+      </div>
+    </details>
+    <button class="primary" data-open="save-version" {% if not dataset.item_count %}disabled{% endif %}>存为版本</button>
+    <details class="menu">
+      <summary class="button" aria-label="更多操作">更多</summary>
+      <div>
+        <button class="link" data-open="edit">编辑名称和说明</button>
+        <a href="/reports/new?dataset={{ dataset.id }}:{{ dataset.version }}">上传这个评测集的报告</a>
+        {% if can_manage %}
+        <form method="post" action="/datasets/{{ dataset.id }}/delete" data-confirm="确定删除「{{ dataset.name }}」？样本和所有版本都会删掉，不能恢复。已上传的报告会保留。">
+          <button class="link danger">删除评测集</button>
+        </form>
+        {% endif %}
+      </div>
+    </details>
+  </div>
+</div>
+
+<nav class="tabs">
+  <a href="?" {% if tab == "items" %}aria-current="page"{% endif %}>样本 <small>{{ dataset.item_count }}</small></a>
+  <a href="?tab=versions" {% if tab == "versions" %}aria-current="page"{% endif %}>版本 <small>{{ dataset.version }}</small></a>
+  <a href="?tab=reports" {% if tab == "reports" %}aria-current="page"{% endif %}>关联报告 <small>{{ reports|length }}</small></a>
+</nav>
+
+{% if tab == "versions" %}
+  {% if dataset.versions %}
+  <div class="table-box">
+    <table>
+      <thead><tr><th>版本</th><th>说明</th><th class="num">样本数</th><th>谁存的</th><th>时间</th><th></th></tr></thead>
+      <tbody>
+        {% for item in dataset.versions %}
+        <tr>
+          <td><a class="strong" href="?version={{ item.number }}">v{{ item.number }}</a></td>
+          <td>{{ item.note or "没写说明" }}</td>
+          <td class="num">{{ item.item_count }}</td>
+          <td>{{ item.created_by.name }}</td>
+          <td>{{ item.created_at|dt }}</td>
+          <td class="actions">
+            <a href="?version={{ item.number }}">查看</a>
+            <a href="/datasets/{{ dataset.id }}/export?version={{ item.number }}">下载</a>
+            <form method="post" action="/datasets/{{ dataset.id }}/versions/{{ item.number }}/restore" data-confirm="用 v{{ item.number }} 覆盖当前数据？没存成版本的改动会丢掉。">
+              <button class="link">恢复</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card empty"><h2>还没有版本</h2><p>样本整理好后点右上角「存为版本」，这份数据就固定下来，方便报告引用。</p></div>
+  {% endif %}
+
+{% elif tab == "reports" %}
+  {% if reports %}
+  <div class="table-box">
+    <table>
+      <thead><tr><th>报告</th><th>被测版本</th><th>评测集版本</th><th>结论</th><th>评测日期</th><th>上传人</th></tr></thead>
+      <tbody>
+        {% for report in reports %}
+        <tr>
+          <td><a class="strong" href="/reports/{{ report.id }}">{{ report.title }}</a></td>
+          <td>{{ report.product_version }}</td>
+          <td>{{ report.dataset_label }}</td>
+          <td>{{ m.conclusion(report.conclusion) }}</td>
+          <td>{{ report.eval_date or "" }}</td>
+          <td>{{ report.created_by.name }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card empty">
+    <h2>还没有报告用到这个评测集</h2>
+    <p><a class="button" href="/reports/new?dataset={{ dataset.id }}:{{ dataset.version }}">上传报告</a></p>
+  </div>
+  {% endif %}
+
+{% else %}
+  {% if viewing %}
+  <div class="flash info">
+    正在看 v{{ viewing.number }}，{{ viewing.created_by.name }} 存于 {{ viewing.created_at|dt }}，只能看不能改。
+    <a href="?">回到当前数据</a>
+  </div>
+  {% endif %}
+  <form class="filters" method="get">
+    {% if viewing %}<input type="hidden" name="version" value="{{ viewing.number }}">{% endif %}
+    <input type="search" name="q" value="{{ q }}" placeholder="在样本里搜" aria-label="搜索样本">
+    <button>搜索</button>
+    {% if q %}<a href="?{% if viewing %}version={{ viewing.number }}{% endif %}">清除条件</a>{% endif %}
+    {% if hidden %}<span class="muted">有 {{ hidden }} 列在这一页都是空的，没有显示</span>{% endif %}
+    {% if not viewing %}<button type="button" class="push" data-dialog="/datasets/{{ dataset.id }}/items/new">添加样本</button>{% endif %}
+  </form>
+  {% if items %}
+  <div class="table-box">
+    <table class="items">
+      <thead><tr>{% for name in columns %}<th>{{ field_name(name) or name }}{% if field_name(name) %} <code>{{ name }}</code>{% endif %}</th>{% endfor %}{% if not viewing %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          {% for name in columns %}<td><div class="clip">{{ item.data.get(name)|text }}</div></td>{% endfor %}
+          {% if not viewing %}<td class="actions"><button class="link" data-dialog="/datasets/{{ dataset.id }}/items/{{ item.id }}?back={{ back }}">编辑</button></td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ m.pages(request, pager, "条") }}
+  {% elif q %}
+  <div class="card empty"><h2>没有搜到包含「{{ q }}」的样本</h2></div>
+  {% else %}
+  <div class="card empty">
+    <h2>还没有样本</h2>
+    <p>导入现成的文件，或者一条条添加。</p>
+    <p class="row center">
+      <button class="primary" data-open="import">导入文件</button>
+      <a class="button" href="/datasets/template?kind={{ dataset.kind|urlencode }}">下载 {{ dataset.kind }}模板</a>
+    </p>
+  </div>
+  {% endif %}
+{% endif %}
+
+<dialog id="import">
+  <form method="post" action="/datasets/{{ dataset.id }}/import" enctype="multipart/form-data">
+    <h2>导入样本</h2>
+    {{ m.file_drop("file", "选择文件，或拖到这里", "支持 .xlsx、.csv、.json、.jsonl，第一行写列名", ".xlsx,.csv,.json,.jsonl", required=true, max_mb=50) }}
+    <fieldset>
+      <legend>怎么导入</legend>
+      <div class="choices column">
+        <label><input type="radio" name="mode" value="append" checked>加到现有样本后面</label>
+        <label><input type="radio" name="mode" value="replace">替换掉现有的全部样本</label>
+      </div>
+    </fieldset>
+    <label class="check"><input type="checkbox" name="keep" value="true" checked>导入后存为 v{{ dataset.version + 1 }}</label>
+    <label><span>版本说明 <span class="muted">选填</span></span><input name="note" maxlength="500" placeholder="例如：补充退款场景 20 条"></label>
+    {% if settings.feishu_webhook_url %}<label class="check"><input type="checkbox" name="notify" value="true">通知飞书群</label>{% endif %}
+    <footer><button type="button" data-close>取消</button><button class="primary">导入</button></footer>
+  </form>
+</dialog>
+
+<dialog id="save-version">
+  <form method="post" action="/datasets/{{ dataset.id }}/versions">
+    <h2>存为 v{{ dataset.version + 1 }}</h2>
+    <p class="muted">把现在的 {{ dataset.item_count }} 条样本原样存一份，之后再改也不影响这个版本。</p>
+    <label><span>版本说明 <span class="muted">选填</span></span><input name="note" maxlength="500" placeholder="这次改了什么"></label>
+    {% if settings.feishu_webhook_url %}<label class="check"><input type="checkbox" name="notify" value="true">通知飞书群</label>{% endif %}
+    <footer><button type="button" data-close>取消</button><button class="primary">存为版本</button></footer>
+  </form>
+</dialog>
+
+<dialog id="edit">
+  <form method="post" action="/datasets/{{ dataset.id }}/edit">
+    <h2>编辑名称和说明</h2>
+    {{ m.dataset_info(dataset, products, kinds) }}
+    <footer><button type="button" data-close>取消</button><button class="primary">保存</button></footer>
+  </form>
+</dialog>
+{% endblock %}

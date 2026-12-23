@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>{{ name }}</title>
+  <style>
+    body { margin: 0; padding: 28px 32px; color: #1b2333; background: #fff; font: 15px/1.75 "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
+    h1, h2, h3 { line-height: 1.4; }
+    h2 { font-size: 18px; margin: 28px 0 10px; }
+    h2:first-child { margin-top: 0; }
+    img { max-width: 100%; }
+    table { border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+    td, th { border: 1px solid #dfe4ec; padding: 6px 10px; text-align: left; vertical-align: top; max-width: 420px; }
+    th, .sheet tr:first-child td { background: #f3f5f9; font-weight: 600; }
+    .sheet div { width: max-content; max-width: 360px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    pre { white-space: pre-wrap; word-break: break-word; font: 13px/1.7 ui-monospace, Consolas, "PingFang SC", "Microsoft YaHei", monospace; }
+    blockquote { margin: 12px 0; padding-left: 14px; border-left: 3px solid #dfe4ec; color: #5f6b7c; }
+    code { background: #f3f5f9; padding: 1px 5px; border-radius: 4px; }
+    pre code { background: none; padding: 0; }
+  </style>
+</head>
+<body>{{ content|safe }}</body>
+</html>

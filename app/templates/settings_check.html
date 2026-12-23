@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% set section = "settings" %}
+{% block title %}集成检查{% endblock %}
+{% block content %}
+{% include "settings_nav.html" %}
+{% if hint %}<div class="flash info">{{ hint }}</div>{% endif %}
+<div class="checks">
+  {% for result in results %}
+  <section class="card check-row">
+    <span class="badge {{ {'ok': 'pass', 'fail': 'fail', 'off': 'none'}[result.state] }}">{{ {"ok": "正常", "fail": "有问题", "off": "未配置"}[result.state] }}</span>
+    <div>
+      <h2>{{ result.name }}</h2>
+      <p>{{ result.detail }}</p>
+      {% if result.name == "飞书群通知" and notice %}<p class="muted">最近一次通知：{{ notice.message }}</p>{% endif %}
+    </div>
+    {% if result.name == "公司 AD" and result.state != "off" %}<button data-open="test-ad">用域账号试登录</button>{% endif %}
+    {% if result.name == "飞书群通知" and result.state == "ok" %}<form method="post" action="/settings/test-feishu"><button>发测试消息</button></form>{% endif %}
+  </section>
+  {% endfor %}
+</div>
+<p class="muted">配置都在服务器的 <code>.env</code> 文件里，改完在同一个目录运行 <code>docker compose up -d</code> 生效，再回来刷新这一页。</p>
+
+<dialog id="test-ad">
+  <form method="post" action="/settings/test-ad" autocomplete="off">
+    <h2>用域账号试登录</h2>
+    <p class="muted">只验证能不能登录、能不能查到资料，不会保存账号密码。</p>
+    <label>域账号<input name="username" required autocapitalize="none"></label>
+    <label>密码<input name="password" type="password" required autocomplete="off"></label>
+    <footer><button type="button" data-close>取消</button><button class="primary">试一下</button></footer>
+  </form>
+</dialog>
+{% endblock %}

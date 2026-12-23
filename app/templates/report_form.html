@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% set section = "reports" %}
+{% block title %}{{ "编辑报告" if report else "上传报告" }}{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<p class="crumbs"><a href="/reports">评测报告</a> / {% if report %}<a href="/reports/{{ report.id }}">{{ report.title }}</a> / 编辑{% else %}上传{% endif %}</p>
+<h1>{{ "编辑报告信息" if report else "上传报告" }}</h1>
+<form class="card" method="post" action="{{ '/reports/%d/edit' % report.id if report else '/reports' }}" {% if not report %}enctype="multipart/form-data" data-busy="上传中…"{% endif %}>
+  {% if not report %}
+  {{ m.file_drop("files", "选择报告文件，或拖到这里", "可以一次选多个，单次最多 %d MB。PDF、Word、Excel、网页、Markdown、图片能在线预览" % settings.max_upload_mb, multiple=true, required=true, max_mb=settings.max_upload_mb) }}
+  {% endif %}
+  <label>标题
+    <input name="title" value="{{ report.title if report }}" required maxlength="200" placeholder="例如：智能客服 2.3 上线前评测" data-from-file>
+  </label>
+  <div class="columns">
+    {{ m.product_input(products, report.product if report else (datasets|selectattr("id", "equalto", dataset.split(":")[0]|int)|map(attribute="product")|first if dataset else "")) }}
+    <label><span>被测版本 <span class="muted">选填</span></span>
+      <input name="product_version" value="{{ report.product_version if report }}" maxlength="100" placeholder="例如：2.3.0">
+    </label>
+  </div>
+  <div class="columns">
+    <label><span>用的评测集 <span class="muted">选填</span></span>
+      <select name="dataset">
+        {% if report %}<option value="keep">{{ report.dataset_label or "不关联" }}（不改）</option>{% endif %}
+        <option value="">不关联</option>
+        {% for item in datasets %}
+        <optgroup label="{{ item.product }} · {{ item.name }}">
+          {% for number in range(item.version, 0, -1) %}
+          {% set value = "%d:%d" % (item.id, number) %}
+          <option value="{{ value }}" {% if value == dataset %}selected{% endif %}>{{ item.name }} v{{ number }}</option>
+          {% endfor %}
+          {% if not item.version %}<option value="{{ item.id }}:0" {% if dataset == "%d:0" % item.id %}selected{% endif %}>{{ item.name }}（还没存版本）</option>{% endif %}
+        </optgroup>
+        {% endfor %}
+      </select>
+    </label>
+    <label>评测日期
+      <input type="date" name="eval_date" value="{{ (report.eval_date or '') if report else today }}">
+    </label>
+  </div>
+  <fieldset>
+    <legend>结论</legend>
+    <div class="choices">
+      {% for key, name in CONCLUSIONS.items() %}
+      <label><input type="radio" name="conclusion" value="{{ key }}" {% if key == (report.conclusion if report else "none") %}checked{% endif %}>{{ name }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <label><span>说明 <span class="muted">选填</span></span>
+    <textarea name="summary" rows="4" placeholder="主要发现、遗留问题、下一步">{{ report.summary if report }}</textarea>
+  </label>
+  {% if not report and settings.feishu_webhook_url %}
+  <label class="check"><input type="checkbox" name="notify" value="true" checked>上传后通知飞书群</label>
+  {% endif %}
+  <footer>
+    <a class="button" href="{{ '/reports/%d' % report.id if report else '/reports' }}">取消</a>
+    <button class="primary">{{ "保存" if report else "上传" }}</button>
+  </footer>
+</form>
+{% endblock %}

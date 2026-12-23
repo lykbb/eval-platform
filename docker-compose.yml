@@ -1,0 +1,23 @@
+name: eval-platform
+
+services:
+  app:
+    image: eval-platform:latest
+    build:
+      context: .
+      args:
+        BASE_IMAGE: ${BASE_IMAGE:-python:3.12-slim}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    env_file: .env
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - ./data:/data # 数据库和上传的文件都在这里，备份这个目录就行
+    # 容器里解析不了域控主机名时，去掉下面两行的 #，写上域控的主机名和 IP
+    # extra_hosts:
+    #   - "dc01.corp.example.com:10.0.0.10"
+    restart: unless-stopped
+    logging:
+      options:
+        max-size: 10m
+        max-file: "5"

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% set section = "reports" %}
+{% block title %}评测报告{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>评测报告</h1>
+    <p class="muted">上传写好的报告存档，按产品和结论查找。</p>
+  </div>
+  <a class="button primary" href="/reports/new">上传报告</a>
+</div>
+
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="搜标题、版本或说明" aria-label="搜索">
+  <select name="product" data-autosubmit aria-label="被测产品">
+    <option value="">全部产品</option>
+    {% for name in products %}<option {% if name == product %}selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+  <select name="conclusion" data-autosubmit aria-label="结论">
+    <option value="">全部结论</option>
+    {% for key, name in CONCLUSIONS.items() %}<option value="{{ key }}" {% if key == conclusion %}selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+  <button>搜索</button>
+  {% if q or product or conclusion %}<a href="/reports">清除条件</a>{% endif %}
+</form>
+
+{% if reports %}
+<div class="table-box">
+  <table>
+    <thead><tr><th>报告</th><th>被测产品</th><th>评测集</th><th>结论</th><th>评测日期</th><th>上传</th></tr></thead>
+    <tbody>
+      {% for report in reports %}
+      <tr>
+        <td><a class="strong" href="/reports/{{ report.id }}">{{ report.title }}</a>
+          <div class="muted one-line">{{ report.files|map(attribute="name")|join("、") }}</div></td>
+        <td>{{ report.product }}{% if report.product_version %}<div class="muted">{{ report.product_version }}</div>{% endif %}</td>
+        <td>{% if report.dataset_id %}<a href="/datasets/{{ report.dataset_id }}">{{ report.dataset_label }}</a>{% else %}{{ report.dataset_label }}{% endif %}</td>
+        <td>{{ m.conclusion(report.conclusion) }}</td>
+        <td>{{ report.eval_date or "" }}</td>
+        <td>{{ report.created_by.name }}<div class="muted">{{ report.created_at|dt }}</div></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ m.pages(request, pager, "份") }}
+{% elif q or product or conclusion %}
+<div class="card empty"><h2>没有符合条件的报告</h2><p><a href="/reports">看全部</a></p></div>
+{% else %}
+<div class="card empty">
+  <h2>还没有报告</h2>
+  <p>PDF、Word、Excel、网页、Markdown 都可以传，也可以让其他系统通过接口自动上传。</p>
+  <p><a class="button primary" href="/reports/new">上传第一份报告</a></p>
+</div>
+{% endif %}
+{% endblock %}

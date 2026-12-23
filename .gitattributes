@@ -1,0 +1,2 @@
+# 在 Windows 上检出时也保持 Linux 换行，否则启动脚本在容器里跑不起来
+* text=auto eol=lf
