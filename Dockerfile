@@ -13,7 +13,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 RUN useradd --system --uid 10001 --home-dir /data app
 COPY app ./app
 COPY docker-entrypoint.sh /usr/local/bin/
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+# 有的服务器默认权限很严，拷来的代码只有本人能读，这里统一放开读权限，否则普通用户 app 启动不了
+RUN chmod -R a+rX app && chmod 755 /usr/local/bin/docker-entrypoint.sh
 
 VOLUME /data
 EXPOSE 8000
