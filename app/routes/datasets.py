@@ -4,7 +4,7 @@ import json
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, UploadFile
 from fastapi.responses import Response
-from sqlalchemy import delete, func, insert, or_, select
+from sqlalchemy import delete, func, insert, or_, select, update
 from sqlalchemy.orm import Session
 
 from .. import feishu, fields, tables
@@ -18,7 +18,11 @@ PAGE_SIZE = 50
 
 
 # ---------- 公用 ----------
-def get_dataset(db: Session, dataset_id: int) -> Dataset:
+def get_dataset(db: Session, dataset_id: int, lock: bool = False) -> Dataset:
+    """要改样本或存版本时传 lock=True：几个人同时改同一个评测集会排队，版本号和列名才不会乱。"""
+    if lock:
+        # 原样写一遍版本号，占住写锁，到 commit 时放开。SQLite 和 PostgreSQL 都适用
+        db.execute(update(Dataset).where(Dataset.id == dataset_id).values(version=Dataset.version))
     dataset = db.get(Dataset, dataset_id)
     if dataset is None:
         raise UserError("评测集不存在，可能已经被删掉了", 404)
@@ -46,7 +50,7 @@ def products(db: Session) -> list[str]:
 
 
 def current_rows(db: Session, dataset: Dataset) -> list[dict]:
-    items = select(DatasetItem.data).where(DatasetItem.dataset_id == dataset.id).order_by(DatasetItem.position)
+    items = select(DatasetItem.data).where(DatasetItem.dataset_id == dataset.id).order_by(DatasetItem.id)
     return list(db.scalars(items))
 
 
@@ -60,13 +64,8 @@ def add_rows(db: Session, dataset: Dataset, columns: list[str], rows: list[dict]
         dataset.columns = columns
     else:
         dataset.columns = list(dict.fromkeys([*dataset.columns, *columns]))
-    last = db.scalar(select(func.max(DatasetItem.position)).where(DatasetItem.dataset_id == dataset.id)) or 0
     db.execute(
-        insert(DatasetItem),
-        [
-            {"dataset_id": dataset.id, "position": last + index, "data": row, "search": search_text(row)}
-            for index, row in enumerate(rows, start=1)
-        ],
+        insert(DatasetItem), [{"dataset_id": dataset.id, "data": row, "search": search_text(row)} for row in rows]
     )
 
 
@@ -227,7 +226,7 @@ def detail(
             columns = viewing.columns
             context["viewing"] = viewing
         else:
-            stmt = select(DatasetItem).filter_by(dataset_id=dataset.id).order_by(DatasetItem.position)
+            stmt = select(DatasetItem).filter_by(dataset_id=dataset.id).order_by(DatasetItem.id)
             if q:
                 stmt = stmt.where(DatasetItem.search.icontains(q, autoescape=True))
             found, pager = paginate(db, stmt, page, PAGE_SIZE)
@@ -288,8 +287,8 @@ def import_file(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    dataset = get_dataset(db, dataset_id)
     columns, rows = tables.read(file.filename or "", file.file.read())
+    dataset = get_dataset(db, dataset_id, lock=True)
     add_rows(db, dataset, columns, rows, replace=mode == "replace")
     mark_changed(db, dataset, user)
     message = f"已导入 {len(rows)} 条样本"
@@ -357,10 +356,10 @@ def add_item(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    dataset = get_dataset(db, dataset_id)
     data = {name: tables.from_text(value, "") for name, value in values.items()}
     if not any(value.strip() for value in data.values()):
         raise UserError("至少要填一项内容")
+    dataset = get_dataset(db, dataset_id, lock=True)
     add_rows(db, dataset, [], [data])
     mark_changed(db, dataset, user)
     db.commit()
@@ -376,7 +375,7 @@ def save_item(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    dataset, item = get_dataset(db, dataset_id), get_item(db, dataset_id, item_id)
+    dataset, item = get_dataset(db, dataset_id, lock=True), get_item(db, dataset_id, item_id)
     data = item.data | {name: tables.from_text(value, item.data.get(name)) for name, value in values.items()}
     item.data, item.search = data, search_text(data)
     mark_changed(db, dataset, user)
@@ -388,7 +387,7 @@ def save_item(
 def delete_item(
     request: Request, dataset_id: int, item_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)
 ):
-    dataset = get_dataset(db, dataset_id)
+    dataset = get_dataset(db, dataset_id, lock=True)
     db.delete(get_item(db, dataset_id, item_id))
     mark_changed(db, dataset, user)
     db.commit()
@@ -406,7 +405,7 @@ def add_version(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    dataset = get_dataset(db, dataset_id)
+    dataset = get_dataset(db, dataset_id, lock=True)
     version = save_version(db, dataset, user, note)
     if notify:
         notify_version(tasks, dataset, version, user)
@@ -419,7 +418,7 @@ def restore(
     request: Request, dataset_id: int, number: int, user: User = Depends(current_user), db: Session = Depends(get_db)
 ):
     """用历史版本覆盖当前数据。历史版本本身不变。"""
-    dataset = get_dataset(db, dataset_id)
+    dataset = get_dataset(db, dataset_id, lock=True)
     version = get_version(db, dataset, number)
     add_rows(db, dataset, version.columns, version.items, replace=True)
     mark_changed(db, dataset, user)

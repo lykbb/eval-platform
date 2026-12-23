@@ -79,6 +79,10 @@ def _from_grid(grid: list[list]) -> tuple[list[str], list[dict]]:
     grid = [row for row in grid if not _blank(row)]
     if not grid:
         return [], []
+    # 表格最上面常有一行大标题，只有一个格子有字，跳过它再找列名
+    filled = [sum(not _blank([cell]) for cell in row) for row in grid]
+    header = next(index for index, count in enumerate(filled) if count >= min(2, max(filled)))
+    grid = grid[header:]
     columns: list[str] = []
     for index, cell in enumerate(grid[0], start=1):
         name = str(cell).strip() if cell is not None and str(cell).strip() else f"列{index}"

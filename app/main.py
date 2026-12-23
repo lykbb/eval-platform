@@ -2,7 +2,7 @@
 
 import logging
 import secrets
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from urllib.parse import quote
 
 from fastapi import FastAPI, Request
@@ -16,7 +16,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import __version__
-from .auth import LoginRequired, ensure_admin
+from .auth import LoginRequired, current_user, ensure_admin
 from .config import settings
 from .db import engine, init_db
 from .errors import UserError
@@ -116,6 +116,10 @@ app.add_middleware(
 def fail(request: Request, message: str, status: int):
     if request.url.path.startswith("/api/") or from_script(request):
         return JSONResponse({"detail": message}, status)
+    # 出错时原来的数据库会话已经关了，顶栏要显示的当前用户重新查一次
+    request.state.user = None
+    with Session(engine) as db, suppress(LoginRequired):
+        current_user(request, db)
     return render(request, "error.html", status, message=message)
 
 

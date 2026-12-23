@@ -1,12 +1,15 @@
 import io
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from openpyxl import Workbook, load_workbook
 
 from app import tables
+from app.db import User
 from app.errors import UserError
+from app.routes import datasets
 
 CSV = "id,input,expected_output\n1,年假能跨年吗,可以\n2,=1+1,2\n"
 
@@ -75,6 +78,38 @@ def test_import_append_and_replace(admin):
     assert len(admin.get("/datasets/1/export?format=json").json()) == 1
 
 
+def test_changes_at_the_same_time(admin):
+    """几个人同时导入、加样本、存版本：都要成功，版本号不重复，样本不丢。"""
+    upload(admin)
+
+    def change(n):
+        if n % 3 == 0:
+            return admin.post("/datasets/1/versions", data={"note": f"第 {n} 次"})
+        if n % 3 == 1:
+            return admin.post("/datasets/1/items/new", data={"columns": '["input"]', "value0": f"新增 {n}"})
+        return admin.post("/datasets/1/import", files={"file": ("a.csv", f"input,列{n}\n导入 {n},x\n")})
+
+    with ThreadPoolExecutor(8) as pool:
+        assert {response.status_code for response in pool.map(change, range(24))} == {303}
+    items = admin.get("/datasets/1/export?format=json").json()
+    assert len(items) == 2 + 16
+    header = admin.get("/datasets/1/export?format=csv").text.splitlines()[0]
+    assert all(f"列{n}" in header for n in range(2, 24, 3))
+    assert "v9" in admin.get("/datasets/1?tab=versions").text
+
+
+def test_conflict_page(admin, monkeypatch):
+    def clash(db, *_):
+        db.add(User(source="local", username="admin", name="重复"))
+        db.flush()
+
+    upload(admin)
+    monkeypatch.setattr(datasets, "mark_changed", clash)
+    response = admin.post("/datasets/1/items/1/delete")
+    assert response.status_code == 409
+    assert "请刷新后重试" in response.text and "管理员" in response.text  # 顶栏还在
+
+
 def test_only_owner_or_admin_can_delete(admin, member):
     upload(admin)
     upload(member, name="b.csv")
@@ -111,6 +146,11 @@ def test_xlsx_skips_cover_sheet_and_blank_columns():
     columns, rows = tables.read("a.xlsx", buffer.getvalue())
     assert columns == ["input", "备注", "备注_2"]
     assert rows == [{"input": "问题一", "备注": "x", "备注_2": "y"}, {"input": "问题二", "备注": "", "备注_2": ""}]
+
+
+def test_title_row_above_header_is_skipped():
+    columns, rows = tables.read("a.csv", "客服评测集 12 月,,\n编号,输入,\n1,你好,\n".encode())
+    assert (columns, rows) == (["编号", "输入"], [{"编号": "1", "输入": "你好"}])
 
 
 def test_csv_gbk_and_jsonl():

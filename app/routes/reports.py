@@ -345,6 +345,7 @@ def show(
     path, kind = settings.files_dir / file.path, preview.suffix(file.name)
     headers = {"Content-Disposition": disposition(file.name, inline=True)}
     if kind in preview.RAW:
+        headers["Content-Security-Policy"] = "frame-ancestors 'self'"  # 限制再多会影响浏览器自带的 PDF 阅读器
         return FileResponse(path, media_type=preview.RAW[kind], headers=headers)
     if kind in preview.WEB:
         headers["Content-Security-Policy"] = "sandbox allow-scripts allow-popups"

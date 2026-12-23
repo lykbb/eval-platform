@@ -69,7 +69,6 @@ class DatasetItem(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     dataset_id: Mapped[int] = mapped_column(ForeignKey("datasets.id", ondelete="CASCADE"), index=True)
-    position: Mapped[int]
     data: Mapped[dict] = mapped_column(JSON)
     search: Mapped[str] = mapped_column(Text, default="")  # 各列内容拼在一起，搜索用
 
